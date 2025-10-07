@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>物理波动模拟器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #2a4a7c, #3a6a8c);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        header {
+            text-align: center;
+            padding: 20px 0;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        
+        .content {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        
+        .simulation-area {
+            flex: 2;
+            min-width: 600px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .controls {
+            flex: 1;
+            min-width: 300px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            height: 400px;
+            background: rgba(10, 20, 40, 0.7);
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 15px;
+        }
+        
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .control-group {
+            margin-bottom: 20px;
+        }
+        
+        h2 {
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+            color: #7fbfff;
+        }
+        
+        .slider-container {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+        
+        input[type="range"] {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: #2a4a7c;
+            outline: none;
+            -webkit-appearance: none;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #7fbfff;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+        }
+        
+        .value-display {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 5px;
+        }
+        
+        .physics-info {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .info-box {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .info-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #7fbfff;
+            margin: 10px 0;
+        }
+        
+        .info-label {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 5px;
+            background: #2a4a7c;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+        
+        button:hover {
+            background: #3a6a9c;
+            transform: translateY(-2px);
+        }
+        
+        .particle-info {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+        }
+        
+        .legend {
+            display: flex;
+            gap: 20px;
+            margin-top: 10px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .color-box {
+            width: 15px;
+            height: 15px;
+            border-radius: 3px;
+        }
+        
+        .wave-source {
+            background: #ff6b6b;
+        }
+        
+        .particle {
+            background: #7fbfff;
+        }
+        
+        .wave {
+            background: #4cd964;
+        }
+        
+        @media (max-width: 768px) {
+            .content {
+                flex-direction: column;
+            }
+            
+            .simulation-area, .controls {
+                min-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>物理波动模拟器</h1>
+            <p class="subtitle">观察波源振动、波传播与质元运动的关系</p>
+        </header>
+        
+        <div class="content">
+            <div class="simulation-area">
+                <h2>波动传播模拟</h2>
+                <div class="canvas-container">
+                    <canvas id="waveCanvas"></canvas>
+                </div>
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="color-box wave-source"></div>
+                        <span>波源</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="color-box particle"></div>
+                        <span>质元</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="color-box wave"></div>
+                        <span>波形</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="controls">
+                <h2>控制面板</h2>
+                
+                <div class="control-group">
+                    <div class="slider-container">
+                        <label for="waveSpeed">波速 (m/s)</label>
+                        <input type="range" id="waveSpeed" min="1" max="20" value="10" step="0.5">
+                        <div class="value-display">
+                            <span>1</span>
+                            <span id="waveSpeedValue">10</span>
+                            <span>20</span>
+                        </div>
+                    </div>
+                    
+                    <div class="slider-container">
+                        <label for="frequency">频率 (Hz)</label>
+                        <input type="range" id="frequency" min="0.1" max="5" value="1" step="0.1">
+                        <div class="value-display">
+                            <span>0.1</span>
+                            <span id="frequencyValue">1</span>
+                            <span>5</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="physics-info">
+                    <div class="info-box">
+                        <div class="info-label">波长</div>
+                        <div class="info-value" id="wavelengthValue">10.0 m</div>
+                    </div>
+                    <div class="info-box">
+                        <div class="info-label">周期</div>
+                        <div class="info-value" id="periodValue">1.0 s</div>
+                    </div>
+                </div>
+                
+                <div class="button-group">
+                    <button id="playPauseBtn">暂停</button>
+                    <button id="resetBtn">重置</button>
+                </div>
+                
+                <div class="particle-info">
+                    <h2>质元运动</h2>
+                    <p>观察波源右侧的质元如何随着波的传播而振动。质元只在平衡位置附近上下振动，并不随波迁移。</p>
+                    <p id="particleStatus">质元正在平衡位置附近振动</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 获取DOM元素
+        const canvas = document.getElementById('waveCanvas');
+        const ctx = canvas.getContext('2d');
+        const waveSpeedSlider = document.getElementById('waveSpeed');
+        const frequencySlider = document.getElementById('frequency');
+        const waveSpeedValue = document.getElementById('waveSpeedValue');
+        const frequencyValue = document.getElementById('frequencyValue');
+        const wavelengthValue = document.getElementById('wavelengthValue');
+        const periodValue = document.getElementById('periodValue');
+        const playPauseBtn = document.getElementById('playPauseBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const particleStatus = document.getElementById('particleStatus');
+        
+        // 初始化变量
+        let waveSpeed = parseFloat(waveSpeedSlider.value);
+        let frequency = parseFloat(frequencySlider.value);
+        let amplitude = 40; // 振幅
+        let time = 0;
+        let animationId = null;
+        let isPlaying = true;
+        
+        // 调整画布大小
+        function resizeCanvas() {
+            canvas.width = canvas.offsetWidth;
+            canvas.height = canvas.offsetHeight;
+        }
+        
+        // 初始化
+        window.addEventListener('load', () => {
+            resizeCanvas();
+            updateValues();
+            startAnimation();
+        });
+        
+        window.addEventListener('resize', resizeCanvas);
+        
+        // 更新显示的值
+        function updateValues() {
+            waveSpeedValue.textContent = waveSpeed;
+            frequencyValue.textContent = frequency;
+            
+            // 计算波长和周期
+            const wavelength = waveSpeed / frequency;
+            const period = 1 / frequency;
+            
+            wavelengthValue.textContent = wavelength.toFixed(1) + ' m';
+            periodValue.textContent = period.toFixed(1) + ' s';
+        }
+        
+        // 绘制波动
+        function drawWave() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            const centerY = canvas.height / 2;
+            const waveSourceX = 100;
+            const particleX = 300;
+            
+            // 绘制坐标轴
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(0, centerY);
+            ctx.lineTo(canvas.width, centerY);
+            ctx.stroke();
+            
+            // 绘制波源
+            const sourceY = centerY + amplitude * Math.sin(2 * Math.PI * frequency * time);
+            ctx.fillStyle = '#ff6b6b';
+            ctx.beginPath();
+            ctx.arc(waveSourceX, sourceY, 10, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 绘制波源振动轨迹
+            ctx.strokeStyle = 'rgba(255, 107, 107, 0.5)';
+            ctx.setLineDash([5, 5]);
+            ctx.beginPath();
+            ctx.moveTo(waveSourceX, centerY - amplitude);
+            ctx.lineTo(waveSourceX, centerY + amplitude);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            
+            // 绘制波形
+            ctx.strokeStyle = '#4cd964';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            
+            for (let x = waveSourceX; x < canvas.width; x++) {
+                // 计算波传播到x位置需要的时间
+                const delay = (x - waveSourceX) / waveSpeed;
+                // 计算x位置的位移
+                const y = centerY + amplitude * Math.sin(2 * Math.PI * frequency * (time - delay));
+                
+                if (x === waveSourceX) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            }
+            
+            ctx.stroke();
+            
+            // 绘制质元
+            const particleDelay = (particleX - waveSourceX) / waveSpeed;
+            const particleY = centerY + amplitude * Math.sin(2 * Math.PI * frequency * (time - particleDelay));
+            
+            ctx.fillStyle = '#7fbfff';
+            ctx.beginPath();
+            ctx.arc(particleX, particleY, 8, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 绘制质元振动轨迹
+            ctx.strokeStyle = 'rgba(127, 191, 255, 0.5)';
+            ctx.setLineDash([5, 5]);
+            ctx.beginPath();
+            ctx.moveTo(particleX, centerY - amplitude);
+            ctx.lineTo(particleX, centerY + amplitude);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            
+            // 更新质元状态
+            updateParticleStatus(particleY, centerY);
+        }
+        
+        // 更新质元状态描述
+        function updateParticleStatus(particleY, centerY) {
+            const diff = Math.abs(particleY - centerY);
+            
+            if (diff < 5) {
+                particleStatus.textContent = "质元正在通过平衡位置";
+            } else if (diff > amplitude * 0.9) {
+                particleStatus.textContent = "质元正在最大位移处";
+            } else if (particleY < centerY) {
+                particleStatus.textContent = "质元正在向上振动";
+            } else {
+                particleStatus.textContent = "质元正在向下振动";
+            }
+        }
+        
+        // 动画循环
+        function animate() {
+            if (isPlaying) {
+                time += 0.02;
+                drawWave();
+            }
+            animationId = requestAnimationFrame(animate);
+        }
+        
+        // 开始动画
+        function startAnimation() {
+            if (!animationId) {
+                animate();
+            }
+        }
+        
+        // 暂停/播放动画
+        playPauseBtn.addEventListener('click', () => {
+            isPlaying = !isPlaying;
+            playPauseBtn.textContent = isPlaying ? '暂停' : '播放';
+        });
+        
+        // 重置动画
+        resetBtn.addEventListener('click', () => {
+            time = 0;
+            drawWave();
+        });
+        
+        // 更新波速
+        waveSpeedSlider.addEventListener('input', () => {
+            waveSpeed = parseFloat(waveSpeedSlider.value);
+            updateValues();
+        });
+        
+        // 更新频率
+        frequencySlider.addEventListener('input', () => {
+            frequency = parseFloat(frequencySlider.value);
+            updateValues();
+        });
+    </script>
+</body>
+</html>
